@@ -96,7 +96,7 @@ The EDA is written as if the export were real: it has to find these complication
 **Reproduce everything.** Python 3.10 or newer.
 
 ```bash
-git clone <this repository> && cd firewall-zone-inference
+git clone https://github.com/orlevit/firewall-zone-inference.git && cd firewall-zone-inference
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python generate_data.py                                      # rules.csv, tags.csv, truth.csv (seeded, about 2 seconds)
