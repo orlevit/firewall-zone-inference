@@ -42,9 +42,11 @@ Each step answered a question, and the answer decided the next step.
 | 1 | Are the labels a fair sample? | No. Three zones have 9 to 13 labels each, and labeled objects are less connected than unlabeled ones | Score by macro-F1, and treat any cross-validated score as a score for a different population |
 | 1 | Do direct connections tell the zone? | Barely. Connections mostly cross zones, so a neighbour's zone is a poor guess | Do not copy zones along connections |
 | 1 | Can a rule's zone be copied onto its members? | No. A typical rule side is three quarters one zone, and pure rules contradict each other | Use rule-mates as evidence, not as labels |
-| 2 | How should an object be described? | By the zones of the labeled objects around it, sources and destinations apart | 12 numbers per relation, with the object's own label always left out |
-| 3 | Is a model needed, or is counting enough? | A vote gets 92% accuracy but macro-F1 0.55: it fails the rare zones | Logistic regression with balanced class weights |
-| 3 | Do direct connections add anything to rule co-membership? | No. The two feature sets tie | Ship the simpler one, 24 features |
+| 2 | How should an object be described? | By the zones of the labeled objects around it, sources and destinations apart | 12 numbers for each kind of neighbour (connects to, connected from, fellow sources, fellow destinations), with the object's own label always left out |
+| 3 | Is a model needed, or is counting enough? | A vote gets 92% accuracy but macro-F1 0.55: it is never right on the three rare zones | Logistic regression with balanced class weights |
+| 3 | Do direct connections add anything to rule co-membership? | No. The two feature sets tie | Ship the simpler one: fellow sources and fellow destinations only, 24 features |
+| 4 | Can a held-out label leak into the features? | Yes, unless handled: features are built from labels, and an object sits in the same rules as itself | Rebuild the features inside every fold from training labels only, and subtract each object's own contribution |
+| 5 | Which predictions deserve a human look? | At score ≥ 0.9, 89% of held-out objects are kept at 98.6% accuracy, but rare-zone objects are held back twice as often | Report the trade-off; no threshold is hidden inside the model |
 | 6 | Did the cross-validated score hold on the unlabeled objects? | Yes, and it was pessimistic: 97.0% against 95.4% | See below |
 
 Two of the findings from step 1, as the notebook shows them.
@@ -54,8 +56,8 @@ and learn nothing about networks, so the id is never a feature.
 
 ![Zone against numeric object id: each zone occupies one block](figures/id_leak.png)
 
-**The labeling bias.** The labels (orange) are dominated by two zones. The unlabeled objects (blue, estimated) are
-spread far more evenly, and the three rarest zones are almost absent from the labels.
+**The labeling bias.** The labels (orange) are dominated by two zones. The unlabeled objects (blue, estimated from the id blocks, as a diagnostic only)
+are spread far more evenly, and the three rarest zones are almost absent from the labels.
 
 ![Zone mix of labeled and unlabeled objects](figures/label_bias.png)
 
@@ -75,7 +77,7 @@ while they make up 17% of the unlabeled objects.
 
 ## Data
 
-`generate_data.py` builds a tiered network of 10,000 objects in 9 zones and 500 rules, and plants three complications
+Real firewall policies are confidential, so the project runs on a generated one. `generate_data.py` builds a tiered network of 10,000 objects in 9 zones and 500 rules, and plants three complications
 that real policy exports have:
 
 1. **Rules mix zones.** Each rule side has a primary zone plus members from one to three others.
